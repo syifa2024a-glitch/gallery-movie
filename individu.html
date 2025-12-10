@@ -1,0 +1,139 @@
+ <!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Disney Movie — Simple Gallery</title>
+  <style>
+    :root{--bg:#0f172a;--card:#0b1220;--accent:#ffd54a;--muted:#94a3b8}
+    *{box-sizing:border-box}
+    body{margin:0;font-family:Inter,ui-sans-serif,system-ui,Segoe UI,Roboto,"Helvetica Neue",Arial;background:linear-gradient(180deg,#071027 0%,#0b1220 100%);color:#e6eef8}
+    header{padding:28px 20px;text-align:center}
+    h1{margin:0;font-size:28px}
+    p.lead{margin:6px 0 0;color:var(--muted)}
+    .controls{max-width:1000px;margin:18px auto;display:flex;gap:12px;align-items:center;padding:0 12px}
+    .search{flex:1}
+    input[type=search]{width:100%;padding:10px 12px;border-radius:10px;border:1px solid rgba(255,255,255,0.06);background:rgba(255,255,255,0.02);color:inherit}
+    .grid{max-width:1200px;margin:18px auto;padding:0 12px;display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:18px}
+    .card{background:linear-gradient(180deg,rgba(255,255,255,0.02),rgba(255,255,255,0.01));border-radius:12px;overflow:hidden;box-shadow:0 6px 18px rgba(2,6,23,0.6);cursor:pointer;transition:transform .18s}
+    .card:hover{transform:translateY(-6px)}
+    .poster{width:100%;height:260px;object-fit:cover;background:#081226}
+    .meta{padding:12px}
+    .title{font-weight:600;margin:0 0 6px;font-size:15px}
+    .genre{font-size:13px;color:var(--muted);margin:0}
+    footer{padding:22px;text-align:center;color:var(--muted)}
+    /* modal */
+    .modal-back{position:fixed;inset:0;background:rgba(2,6,23,0.6);display:none;align-items:center;justify-content:center;padding:20px}
+    .modal{width:100%;max-width:880px;background:linear-gradient(180deg,#071827,#081226);border-radius:12px;padding:18px;display:flex;gap:18px}
+    .modal img{width:220px;height:320px;object-fit:cover;border-radius:8px}
+    .modal .info{flex:1}
+    .close{background:none;border:0;color:var(--muted);font-size:18px;cursor:pointer}
+    @media(max-width:720px){.modal{flex-direction:column;align-items:center}.modal img{width:60%;height:auto}}
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Disney Movie — Gallery</h1>
+    <p class="lead">Disney Movie List.</p>
+  </header>
+
+  <div class="controls">
+    <div class="search">
+      <input id="q" type="search" placeholder="Search Movie..."/>
+    </div>
+    <div>
+      <select id="filterGenre">
+        <option value="all">All Genres</option>
+        <option>Animation</option>
+        <option>Musical</option>
+        <option>Adventure</option>
+        <option>Fantasy</option>
+      </select>
+    </div>
+  </div>
+
+  <main>
+    <div id="grid" class="grid"></div>
+  </main>
+
+  <footer>Simple Template.</footer>
+
+  <!-- modal detail -->
+  <div id="modalBack" class="modal-back" role="dialog" aria-hidden="true">
+    <div class="modal" role="document">
+      <img id="mPoster" src="" alt="poster"/>
+      <div class="info">
+        <button class="close" id="closeBtn">✕</button>
+        <h2 id="mTitle"></h2>
+        <p id="mYear" style="color:var(--muted);margin-top:6px"></p>
+        <p id="mDesc" style="margin-top:12px;line-height:1.5;color:#d9e9ff"></p>
+        <p style="margin-top:14px;color:var(--muted)"><strong>Genres:</strong> <span id="mGenre"></span></p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const films = [
+      {title:'The Lion King', year:1994, genre:'Animation / Adventure', desc:'Epic Story About Simba.', poster:'https://upload.wikimedia.org/wikipedia/en/3/3d/The_Lion_King_poster.jpg'},
+      {title:'Frozen', year:2013, genre:'Animation / Musical', desc:'Elsa And Anna Adventures.', poster:'https://upload.wikimedia.org/wikipedia/en/0/05/Frozen_%282013_film%29_poster.jpg'},
+      {title:'Moana', year:2016, genre:'Animation / Adventure', desc:'Moana Adventure Across The Ocean.', poster:'https://upload.wikimedia.org/wikipedia/en/2/2e/Moana_%282016_film%29_poster.jpg'},
+      {title:'Beauty and the Beast', year:1991, genre:'Animation / Musical', desc:' Belle And Beast Love Story.', poster:'https://upload.wikimedia.org/wikipedia/en/7/7a/Beauty_and_the_Beast_1991_poster.jpg'},
+      {title:'Aladdin', year:1992, genre:'Animation / Fantasy', desc:'The Adventures of aladdin and the magic lamp.', poster:'https://upload.wikimedia.org/wikipedia/en/8/88/Aladdin_%281992_Disney_film%29_poster.jpg'},
+      {title:'The Little Mermaid', year:1989, genre:'Animation / Musical', desc:'Ariel, A mermaid who wants to live on land.', poster:'https://upload.wikimedia.org/wikipedia/en/4/4c/The_Little_Mermaid_%281989_film%29_poster.jpg'}
+    ];
+
+    const grid = document.getElementById('grid');
+    const q = document.getElementById('q');
+    const filterGenre = document.getElementById('filterGenre');
+
+    function renderList(list){
+      grid.innerHTML = '';
+      list.forEach(f=>{
+        const card = document.createElement('article');
+        card.className = 'card';
+        card.innerHTML = `
+          <img class="poster" loading="lazy" src="${f.poster}" alt="${f.title} poster" />
+          <div class="meta">
+            <h3 class="title">${f.title}</h3>
+            <p class="genre">${f.genre}</p>
+          </div>
+        `;
+        card.addEventListener('click', ()=>openModal(f));
+        grid.appendChild(card);
+      });
+    }
+
+    function openModal(film){
+      document.getElementById('mPoster').src = film.poster;
+      document.getElementById('mTitle').textContent = film.title;
+      document.getElementById('mYear').textContent = film.year;
+      document.getElementById('mDesc').textContent = film.desc;
+      document.getElementById('mGenre').textContent = film.genre;
+      document.getElementById('modalBack').style.display = 'flex';
+      document.getElementById('modalBack').setAttribute('aria-hidden','false');
+    }
+
+    function closeModal(){
+      document.getElementById('modalBack').style.display = 'none';
+      document.getElementById('modalBack').setAttribute('aria-hidden','true');
+    }
+
+    document.getElementById('closeBtn').addEventListener('click', closeModal);
+    document.getElementById('modalBack').addEventListener('click', e=>{ if(e.target.id==='modalBack') closeModal(); });
+
+    q.addEventListener('input', ()=>{
+      const term = q.value.trim().toLowerCase();
+      const genre = filterGenre.value;
+      const filtered = films.filter(f=>{
+        const matchesQ = f.title.toLowerCase().includes(term) || f.desc.toLowerCase().includes(term);
+        const matchesGenre = genre==='all' ? true : f.genre.toLowerCase().includes(genre.toLowerCase());
+        return matchesQ && matchesGenre;
+      });
+      renderList(filtered);
+    });
+    filterGenre.addEventListener('change', ()=>q.dispatchEvent(new Event('input')));
+
+    renderList(films);
+  </script>
+</body>
+</html>
